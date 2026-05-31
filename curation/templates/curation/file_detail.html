@@ -1,0 +1,54 @@
+{% extends "curation/base.html" %}
+
+{% block title %}File Detail{% endblock %}
+
+{% block content %}
+<h1>File Detail</h1>
+
+<p><strong>File ID:</strong> <span class="mono">{{ file_id }}</span></p>
+
+<button onclick="analyzeFile()">Analyze This File</button>
+<pre id="analyze_result"></pre>
+
+<table>
+    <thead>
+        <tr>
+            <th>Page</th>
+            <th>Status</th>
+            <th>Summary</th>
+            <th>Keywords</th>
+            <th>Text</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for seg in segments %}
+        <tr>
+            <td>{{ seg.page_no }}</td>
+            <td>{{ seg.analysis.status }}</td>
+            <td>{{ seg.analysis.summary }}</td>
+            <td>{{ seg.analysis.keywords }}</td>
+            <td>{{ seg.text|truncatechars:300 }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="5">No segments found.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<script>
+async function analyzeFile() {
+    const res = await fetch("/curation/analyze/file/", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ file_id: "{{ file_id }}" })
+    });
+
+    const data = await res.json();
+    document.getElementById("analyze_result").textContent = JSON.stringify(data, null, 2);
+}
+</script>
+{% endblock %}

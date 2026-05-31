@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <title>Search UI</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 24px;
+            background: #f7f7f7;
+        }
+
+        h1 {
+            margin-bottom: 16px;
+        }
+
+        .panel {
+            background: white;
+            border: 1px solid #ddd;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+
+        input, select {
+            padding: 8px;
+            width: 300px;
+        }
+
+        button {
+            padding: 8px 14px;
+            cursor: pointer;
+        }
+
+        .result-card {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+
+        .meta {
+            color: #666;
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+
+        .keywords {
+            color: #333;
+            font-size: 13px;
+        }
+
+        .summary {
+            margin: 8px 0;
+            font-weight: bold;
+        }
+
+        .preview {
+            color: #444;
+            white-space: pre-wrap;
+        }
+
+        .status {
+            margin: 12px 0;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Search</h1>
+
+<div class="panel">
+    <select id="search_type">
+        <option value="keyword">Keyword</option>
+        <option value="label">Label</option>
+        <option value="content">Content</option>
+    </select>
+
+    <input id="query" type="text" placeholder="輸入 keyword / label / content">
+    <button onclick="runSearch()">Search</button>
+</div>
+
+<div class="status" id="status"></div>
+
+<div id="results"></div>
+
+<script>
+async function runSearch() {
+    const type = document.getElementById("search_type").value;
+    const query = document.getElementById("query").value.trim();
+    const status = document.getElementById("status");
+    const resultsDiv = document.getElementById("results");
+
+    resultsDiv.innerHTML = "";
+
+    if (!query) {
+        status.textContent = "請輸入查詢內容";
+        return;
+    }
+
+    let url = "";
+
+    if (type === "keyword") {
+        url = `/search/keyword/?keyword=${encodeURIComponent(query)}`;
+    } else if (type === "label") {
+        url = `/search/label/?label=${encodeURIComponent(query)}`;
+    } else {
+        url = `/search/content/?q=${encodeURIComponent(query)}`;
+    }
+
+    status.textContent = "Searching...";
+
+    try {
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (!res.ok) {
+            status.textContent = "Search failed: " + JSON.stringify(data);
+            return;
+        }
+
+        status.textContent = `Found ${data.count} results`;
+
+        renderResults(data.results || []);
+
+    } catch (err) {
+        status.textContent = "Error: " + err;
+    }
+}
+
+function renderResults(results) {
+    const resultsDiv = document.getElementById("results");
+    resultsDiv.innerHTML = "";
+
+    if (results.length === 0) {
+        resultsDiv.innerHTML = "<p>No results found.</p>";
+        return;
+    }
+
+    results.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "result-card";
+
+        div.innerHTML = `
+            <div class="meta">
+                File ID: ${escapeHtml(item.file_id || "")}
+                |
+                Page: ${escapeHtml(item.page_no || "")}
+                |
+                Segment: ${escapeHtml(item.segment_id || "")}
+            </div>
+
+            <div class="summary">
+                ${escapeHtml(item.summary || "(no summary)")}
+            </div>
+
+            <div class="keywords">
+                Keywords: ${(item.keywords || []).map(escapeHtml).join(", ")}
+            </div>
+
+            <hr>
+
+            <div class="preview">
+                ${escapeHtml(item.text_preview || "")}
+            </div>
+        `;
+
+        resultsDiv.appendChild(div);
+    });
+}
+
+function escapeHtml(text) {
+    if (text === null || text === undefined) return "";
+    return String(text)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,36 @@
+{% extends "curation/base.html" %}
+
+{% block title %}Files{% endblock %}
+
+{% block content %}
+<h1>Imported Files</h1>
+
+<table>
+    <thead>
+        <tr>
+            <th>Filename</th>
+            <th>Type</th>
+            <th>Pages</th>
+            <th>Status</th>
+            <th>Created At</th>
+            <th>Detail</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for f in files %}
+        <tr>
+            <td>{{ f.filename }}</td>
+            <td>{{ f.file_type }}</td>
+            <td>{{ f.num_pages }}</td>
+            <td>{{ f.status }}</td>
+            <td>{{ f.created_at }}</td>
+            <td><a href="/curation/ui/files/{{ f._id }}/">Open</a></td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="6">No files found.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

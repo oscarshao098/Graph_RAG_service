@@ -1,0 +1,31 @@
+{% extends "curation/base.html" %}
+
+{% block title %}Import PDF{% endblock %}
+
+{% block content %}
+<h1>Import PDF</h1>
+
+<label for="file_path">File Path</label>
+<input type="text" id="file_path" style="width: 100%;" placeholder="/Users/.../file.pdf">
+
+<button onclick="submitImport()">Import</button>
+
+<pre id="result"></pre>
+
+<script>
+async function submitImport() {
+    const filePath = document.getElementById("file_path").value;
+
+    const res = await fetch("/curation/import/pdf/", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ file_path: filePath })
+    });
+
+    const data = await res.json();
+    document.getElementById("result").textContent = JSON.stringify(data, null, 2);
+}
+</script>
+{% endblock %}

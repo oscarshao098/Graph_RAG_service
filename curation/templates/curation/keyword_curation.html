@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <title>Keyword Curation</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 24px;
+            background: #f7f7f7;
+        }
+
+        h1 {
+            margin-bottom: 16px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            vertical-align: top;
+        }
+
+        th {
+            background: #f0f0f0;
+        }
+
+        input {
+            width: 90%;
+            padding: 6px;
+        }
+
+        button {
+            padding: 6px 12px;
+            cursor: pointer;
+        }
+
+        .status {
+            margin: 12px 0;
+            color: #333;
+        }
+
+        .small {
+            color: #666;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Keyword Curation</h1>
+
+<div class="status" id="status">Loading...</div>
+
+<table>
+    <thead>
+        <tr>
+            <th>Keyword</th>
+            <th>Count</th>
+            <th>Current Labels</th>
+            <th>Edit Labels</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody id="keyword-table-body">
+    </tbody>
+</table>
+
+<script>
+async function loadKeywords() {
+    const status = document.getElementById("status");
+    const tbody = document.getElementById("keyword-table-body");
+
+    status.textContent = "Loading keywords...";
+    tbody.innerHTML = "";
+
+    try {
+        const res = await fetch("/curation/keywords/with-labels/");
+        const data = await res.json();
+
+        status.textContent = `Loaded ${data.count} keywords`;
+
+        data.results.forEach(item => {
+            const tr = document.createElement("tr");
+
+            const keyword = item.keyword;
+            const labels = item.labels || [];
+
+            tr.innerHTML = `
+                <td>${escapeHtml(keyword)}</td>
+                <td>${item.count}</td>
+                <td>${labels.map(escapeHtml).join(", ") || "<span class='small'>No labels</span>"}</td>
+                <td>
+                    <input
+                        id="labels-${cssSafe(keyword)}"
+                        type="text"
+                        value="${escapeHtml(labels.join(", "))}"
+                        placeholder="AI, Anthropic, LLM"
+                    >
+                    <div class="small">最多 3 個，用逗號分隔</div>
+                </td>
+                <td>
+                    <button onclick="saveLabels('${encodeURIComponent(keyword)}')">Save</button>
+                </td>
+            `;
+
+            tbody.appendChild(tr);
+        });
+
+    } catch (err) {
+        status.textContent = "Failed to load keywords: " + err;
+    }
+}
+
+async function saveLabels(encodedKeyword) {
+    const keyword = decodeURIComponent(encodedKeyword);
+    const input = document.getElementById("labels-" + cssSafe(keyword));
+
+    const labels = input.value
+        .split(",")
+        .map(x => x.trim())
+        .filter(x => x.length > 0)
+        .slice(0, 3);
+
+    const res = await fetch(`/curation/keywords/${encodeURIComponent(keyword)}/labels/`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ labels })
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+        alert("Save failed: " + JSON.stringify(data));
+        return;
+    }
+
+    alert("Saved");
+    loadKeywords();
+}
+
+function escapeHtml(text) {
+    if (text === null || text === undefined) return "";
+    return String(text)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+}
+
+function cssSafe(text) {
+    return encodeURIComponent(text).replaceAll("%", "_");
+}
+
+loadKeywords();
+</script>
+
+</body>
+</html>

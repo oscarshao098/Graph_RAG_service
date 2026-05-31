@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}Curation UI{% endblock %}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 24px; }
+        nav a { margin-right: 16px; }
+        table { border-collapse: collapse; width: 100%; margin-top: 16px; }
+        th, td { border: 1px solid #ccc; padding: 8px; vertical-align: top; }
+        textarea { width: 100%; height: 120px; }
+        .mono { font-family: monospace; }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="/curation/ui/import/">Import</a>
+        <a href="/curation/ui/files/">Files</a>
+    </nav>
+    <hr>
+    {% block content %}{% endblock %}
+</body>
+</html>

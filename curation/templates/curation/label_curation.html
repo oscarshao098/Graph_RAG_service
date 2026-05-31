@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <title>Label Curation</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 24px;
+            background: #f7f7f7;
+        }
+
+        h1 {
+            margin-bottom: 16px;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 20px;
+        }
+
+        .panel {
+            background: white;
+            border: 1px solid #ddd;
+            padding: 16px;
+            border-radius: 8px;
+        }
+
+        .label-item {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+        }
+
+        .label-item:hover {
+            background: #f0f0f0;
+        }
+
+        .label-name {
+            font-weight: bold;
+        }
+
+        .count {
+            color: #666;
+            font-size: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            vertical-align: top;
+        }
+
+        th {
+            background: #f0f0f0;
+        }
+
+        .status {
+            margin-bottom: 12px;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Label Curation</h1>
+
+<div class="layout">
+    <div class="panel">
+        <h2>Labels</h2>
+        <div id="label-status">Loading...</div>
+        <div id="label-list"></div>
+    </div>
+
+    <div class="panel">
+        <h2 id="selected-label-title">Select a label</h2>
+        <div class="status" id="keyword-status"></div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Keyword</th>
+                    <th>Labels</th>
+                    <th>Updated At</th>
+                </tr>
+            </thead>
+            <tbody id="keyword-table-body">
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+async function loadLabels() {
+    const status = document.getElementById("label-status");
+    const list = document.getElementById("label-list");
+
+    status.textContent = "Loading labels...";
+    list.innerHTML = "";
+
+    try {
+        const res = await fetch("/curation/labels/");
+        const data = await res.json();
+
+        status.textContent = `Loaded ${data.count} labels`;
+
+        data.labels.forEach(item => {
+            const div = document.createElement("div");
+            div.className = "label-item";
+            div.onclick = () => loadKeywordsByLabel(item.label);
+
+            div.innerHTML = `
+                <div class="label-name">${escapeHtml(item.label)}</div>
+                <div class="count">${item.count} keywords</div>
+            `;
+
+            list.appendChild(div);
+        });
+
+    } catch (err) {
+        status.textContent = "Failed to load labels: " + err;
+    }
+}
+
+async function loadKeywordsByLabel(label) {
+    const title = document.getElementById("selected-label-title");
+    const status = document.getElementById("keyword-status");
+    const tbody = document.getElementById("keyword-table-body");
+
+    title.textContent = `Label: ${label}`;
+    status.textContent = "Loading keywords...";
+    tbody.innerHTML = "";
+
+    try {
+        const res = await fetch(`/curation/labels/${encodeURIComponent(label)}/keywords/`);
+        const data = await res.json();
+
+        status.textContent = `Loaded ${data.count} keywords`;
+
+        data.keywords.forEach(item => {
+            const tr = document.createElement("tr");
+
+            tr.innerHTML = `
+                <td>${escapeHtml(item.keyword)}</td>
+                <td>${(item.labels || []).map(escapeHtml).join(", ")}</td>
+                <td>${escapeHtml(item.updated_at || "")}</td>
+            `;
+
+            tbody.appendChild(tr);
+        });
+
+    } catch (err) {
+        status.textContent = "Failed to load keywords: " + err;
+    }
+}
+
+function escapeHtml(text) {
+    if (text === null || text === undefined) return "";
+    return String(text)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+}
+
+loadLabels();
+</script>
+
+</body>
+</html>
