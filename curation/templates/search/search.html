@@ -77,6 +77,11 @@
         <option value="content">Content</option>
     </select>
 
+    <select id="limit">
+    <option>10</option>
+    <option>20</option>
+    <option>50</option>
+    </select>
     <input id="query" type="text" placeholder="輸入 keyword / label / content">
     <button onclick="runSearch()">Search</button>
 </div>
@@ -91,7 +96,7 @@ async function runSearch() {
     const query = document.getElementById("query").value.trim();
     const status = document.getElementById("status");
     const resultsDiv = document.getElementById("results");
-
+    const limit = document.getElementById("limit").value;
     resultsDiv.innerHTML = "";
 
     if (!query) {
@@ -102,11 +107,11 @@ async function runSearch() {
     let url = "";
 
     if (type === "keyword") {
-        url = `/search/keyword/?keyword=${encodeURIComponent(query)}`;
+        url = `/search/keyword/?keyword=${encodeURIComponent(query)}&limit=${limit}`;
     } else if (type === "label") {
-        url = `/search/label/?label=${encodeURIComponent(query)}`;
+        url = `/search/label/?label=${encodeURIComponent(query)}&limit=${limit}`;
     } else {
-        url = `/search/content/?q=${encodeURIComponent(query)}`;
+        url = `/search/content/?q=${encodeURIComponent(query)}&limit=${limit}`;
     }
 
     status.textContent = "Searching...";
@@ -144,7 +149,9 @@ function renderResults(results) {
 
         div.innerHTML = `
             <div class="meta">
-                File ID: ${escapeHtml(item.file_id || "")}
+                File: ${escapeHtml(item.filename || "(unknown file)")}
+                |
+                Type: ${escapeHtml(item.file_type || "")}
                 |
                 Page: ${escapeHtml(item.page_no || "")}
                 |

@@ -34,12 +34,16 @@ def _text_preview(text: str | None, limit: int = 300) -> str:
     return text[:limit] + "..."
 
 
-def _format_segment_result(seg: dict) -> dict:
+def _format_segment_result(seg: dict, file_map: dict | None = None) -> dict:
     analysis = seg.get("analysis") or {}
+    file_id = str(seg.get("file_id"))
+    file_info = (file_map or {}).get(file_id, {})
 
     return {
         "segment_id": str(seg.get("_id")),
-        "file_id": str(seg.get("file_id")),
+        "file_id": file_id,
+        "filename": file_info.get("filename"),
+        "file_type": file_info.get("file_type"),
         "page_no": seg.get("page_no"),
         "segment_type": seg.get("segment_type"),
         "status": seg.get("status"),
@@ -71,7 +75,7 @@ def search_by_keyword(keyword: str, limit: int = 50) -> list[dict]:
         limit=limit,
     )
 
-    return [_format_segment_result(doc) for doc in docs]
+    return _format_segment_results(docs)
 
 
 def get_keywords_by_label(label: str) -> list[str]:
@@ -164,7 +168,13 @@ def search_by_content(q: str, limit: int = 50) -> list[dict]:
     return [_format_segment_result(doc) for doc in docs]
 
 def _build_file_map(file_ids: list[str]) -> dict:
-    object_ids = [ObjectId(fid) for fid in file_ids]
+    object_ids = []
+
+    for fid in file_ids:
+        try:
+            object_ids.append(ObjectId(fid))
+        except Exception:
+            continue
 
     docs = find_many(
         collection=FILES_COL,
@@ -172,4 +182,15 @@ def _build_file_map(file_ids: list[str]) -> dict:
         projection={"filename": 1, "file_type": 1},
     )
 
-    return {str(doc["_id"]): doc for doc in docs}
+    return {
+        str(doc["_id"]): {
+            "filename": doc.get("filename"),
+            "file_type": doc.get("file_type"),
+        }
+        for doc in docs
+    }
+
+def _format_segment_results(docs: list[dict]) -> list[dict]:
+    file_ids = list({str(doc.get("file_id")) for doc in docs if doc.get("file_id")})
+    file_map = _build_file_map(file_ids)
+    return [_format_segment_result(doc, file_map=file_map) for doc in docs]
